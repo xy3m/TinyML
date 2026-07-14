@@ -1,0 +1,78 @@
+
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>TinyML Sound Classifier Guide</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f7fb;color:#222;max-width:1000px;margin:auto;padding:30px;line-height:1.6}
+h1,h2{color:#114488}code,pre{background:#eef;padding:8px;border-radius:6px;display:block;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px}
+.section{background:white;padding:20px;border-radius:12px;margin:20px 0;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+</style></head><body>
+<h1>ESP32 TinyML Sound Classification Project (2-Day Guide)</h1>
+<div class="section"><h2>Goal</h2>
+<p>Classify <b>Normal</b>, <b>Glass Break</b>, <b>Scream</b>, <b>Alarm</b>, and <b>Knock/Clap</b>. Display class on OLED and activate LED+buzzer for dangerous classes.</p>
+</div>
+<div class="section"><h2>Hardware Wiring</h2>
+<pre>
+MAX9814: VCC->3.3V GND->GND OUT->GPIO34
+OLED: VCC->3.3V GND->GND SDA->GPIO21 SCL->GPIO22
+LED: GPIO18 ->220Ω->LED->GND
+Buzzer: GPIO19->IN VCC->3.3V GND->GND
+Power: 2x18650 -> switch -> ESP32 VIN/GND (use proper 5V regulator if required by your board)
+</pre></div>
+<div class="section"><h2>Software</h2>
+<ol>
+<li>Install Python 3.11.</li>
+<li>Install Arduino IDE and ESP32 board package.</li>
+<li>Install libraries: TensorFlow, librosa, numpy, scikit-learn, tensorflow-model-optimization, Adafruit SSD1306, Adafruit GFX, TensorFlowLite_ESP32.</li>
+</ol></div>
+<div class="section"><h2>Datasets</h2>
+<ul>
+<li>ESC-50 (glass, alarm, clapping)</li>
+<li>UrbanSound8K (siren, glass break)</li>
+<li>FSD50K / AudioSet clips (screams, alarms)</li>
+</ul>
+<p>Create folders: normal/, glass/, scream/, alarm/, knock/.</p>
+</div>
+<div class="section"><h2>Training Pipeline</h2>
+<pre>
+Audio (16kHz mono, 1s)
+ -> MFCC (13 coefficients)
+ -> Small CNN
+ -> Quantize INT8
+ -> model.tflite
+ -> xxd -i model.tflite > model_data.h
+ -> Flash to ESP32
+</pre></div>
+<div class="section"><h2>CNN</h2>
+<pre>
+Input(49x13x1)
+Conv2D(16)-ReLU-MaxPool
+Conv2D(32)-ReLU-MaxPool
+Flatten
+Dense(64)
+Dense(5, softmax)
+</pre></div>
+<div class="section"><h2>ESP32 Logic</h2>
+<pre>
+loop():
+ capture 1 second audio
+ compute MFCC
+ run TFLite inference
+ display predicted class on OLED
+ if class in {glass,scream,alarm}:
+    LED ON
+    buzzer ON
+ else:
+    OFF
+</pre></div>
+<div class="section"><h2>2-Day Schedule</h2>
+<table>
+<tr><th>Day 1</th><td>Download datasets, preprocess, train model, quantize, export.</td></tr>
+<tr><th>Day 2</th><td>Wire hardware, flash firmware, tune threshold, prepare demo.</td></tr>
+</table></div>
+<div class="section"><h2>Presentation Tips</h2>
+<ul><li>Play sounds from a phone speaker.</li>
+<li>Show OLED prediction and LED/buzzer response.</li>
+<li>Explain TinyML runs entirely on ESP32 without cloud.</li></ul>
+</div>
+</body></html>
